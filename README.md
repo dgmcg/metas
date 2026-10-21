@@ -1,0 +1,48 @@
+# Sistema de Metas dos Contratos de Gestão
+
+Sistema da DGMCG/SES-PE para indicadores e metas dos contratos de gestão com OSS: fichas técnicas, acervo contratual, fiscalização da CTAI, parecer trimestral, monitoramento e descontos.
+
+**Situação:** Fase 1 (fundação): login, usuários com matriz de acesso, cadastros base, calendário de prazos e auditoria.
+
+## Como está montado
+
+| Parte | Onde fica | Observação |
+|---|---|---|
+| Tela (React + TypeScript) | este repositório, publicado no GitHub Pages | o GitHub faz o build na nuvem; nada é instalado no computador |
+| Banco e regras de segurança | Supabase (PostgreSQL) | arquivos em `supabase/sql`, colados no SQL Editor |
+| Função de servidor | Supabase Edge Functions | `supabase/functions/admin-usuarios`, colada no editor do Supabase |
+| PDFs (fases seguintes) | Google Drive da conta do sistema | o texto convertido fica no banco |
+
+## Segurança
+
+- O repositório é público. Ele **não contém** dados nem senhas.
+- O site usa só o endereço do projeto e a chave **publishable** (ou *anon*), que são públicas por natureza.
+- Quem protege os dados é o banco: todas as tabelas têm RLS e negam tudo por padrão.
+- A chave secreta (`service_role` / `sb_secret_...`) fica só nas variáveis da função no Supabase. A publicação **falha de propósito** se alguém tentar usá-la no site.
+- Toda inclusão, alteração e exclusão fica registrada na tabela `auditoria`, que ninguém pode editar.
+- Teste de segurança: `supabase/sql/003_teste_seguranca.sql` (16 verificações, não grava nada).
+
+## Variáveis no GitHub
+
+Em *Settings › Secrets and variables › Actions › Variables*:
+
+| Nome | Valor |
+|---|---|
+| `VITE_SUPABASE_URL` | endereço do projeto Supabase |
+| `VITE_SUPABASE_KEY` | chave publishable (`sb_publishable_...`) ou anon |
+| `VITE_AMBIENTE` | `teste` ou `producao` |
+
+## Ordem dos arquivos SQL
+
+1. `001_fundacao.sql`: tabelas, funções, regras de segurança, calendário-base.
+2. `002_primeiro_admin.sql`: transforma o seu login no primeiro administrador.
+3. `003_teste_seguranca.sql`: confere as permissões (pode rodar quantas vezes quiser).
+
+## Fases
+
+1. Fundação · **atual**
+2. Catálogo de indicadores e fichas técnicas
+3. Acervo e aplicação ao contrato
+4. Calendário automático, fiscalização mensal, parecer e importação de pareceres em PDF
+5. Monitoramento
+6. Descontos
