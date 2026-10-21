@@ -1,0 +1,75 @@
+# Publica o sistema no GitHub Pages a cada alteração no ramo main.
+# Não precisa instalar nada no computador: o GitHub faz o build na nuvem.
+name: Publicar no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir configuração
+        env:
+          URL: ${{ vars.VITE_SUPABASE_URL }}
+          KEY: ${{ vars.VITE_SUPABASE_KEY }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "::error::Faltam as variáveis VITE_SUPABASE_URL e VITE_SUPABASE_KEY (Settings > Secrets and variables > Actions > Variables)."
+            exit 1
+          fi
+          # Trava de segurança: a chave secreta nunca pode ir para o site.
+          if echo "$KEY" | grep -q '^sb_secret_'; then
+            echo "::error::VITE_SUPABASE_KEY contém uma chave SECRETA. Use a chave publishable (sb_publishable_...) ou a anon."
+            exit 1
+          fi
+          PAYLOAD=$(python3 -c "import base64,sys; p=sys.argv[1].split('.'); print(base64.urlsafe_b64decode(p[1]+'==').decode() if len(p)==3 else '')" "$KEY" 2>/dev/null || true)
+          if echo "$PAYLOAD" | grep -q 'service_role'; then
+            echo "::error::VITE_SUPABASE_KEY é a chave service_role (secreta). Use a anon/publishable."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Build
+        run: npm run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_KEY }}
+          VITE_AMBIENTE: ${{ vars.VITE_AMBIENTE }}
+
+      - run: cp dist/index.html dist/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - id: publicar
+        uses: actions/deploy-pages@v4
