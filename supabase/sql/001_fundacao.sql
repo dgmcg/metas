@@ -461,6 +461,15 @@ insert into public.tipos_servico (nome, descricao) values
   ('Serviço itinerante', 'Ex.: Carreta da Mulher Pernambucana'),
   ('Programa', 'Ex.: Aprender com Saúde');
 
+-- Logins que já existiam antes deste arquivo (ex.: criados em Authentication > Users)
+insert into public.usuarios (id, nome, email, matricula)
+select id,
+       coalesce(raw_user_meta_data ->> 'nome', ''),
+       coalesce(email, ''),
+       nullif(raw_user_meta_data ->> 'matricula', '')
+from auth.users
+on conflict (id) do nothing;
+
 select public.gerar_calendario_base(extract(year from now())::int);
 select public.gerar_calendario_base(extract(year from now())::int + 1);
 

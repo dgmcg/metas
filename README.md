@@ -38,6 +38,8 @@ Em *Settings › Secrets and variables › Actions › Variables*:
 2. `002_primeiro_admin.sql`: transforma o seu login no primeiro administrador.
 3. `003_teste_seguranca.sql`: confere as permissões (pode rodar quantas vezes quiser).
 
+`000_limpar_fase1.sql` apaga o que o 001 criou (sem apagar logins), para rodar o 001 de novo do zero. Só no projeto de teste.
+
 ## Fases
 
 1. Fundação · **atual**
