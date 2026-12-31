@@ -1,35 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { supabase, mensagemErro } from "../lib/supabase";
 import { carregarComponentes } from "../lib/catalogo";
 import {
   CATEGORIAS, OPERADORES, POLARIDADES, TIPOS_REGRA, conferir, lerNumero, linhasRegra, novaFaixa, novoComponente,
-  numeroBr, pontuar, pontosTexto, somaPontos, textoFaixa,
-  type Categoria, type Componente, type Faixa, type Operador, type Polaridade, type TipoRegra, type Versao,
+  pontuar, pontosTexto, somaPontos,
+  type Categoria, type Componente, type Operador, type Polaridade, type TipoRegra, type Versao,
 } from "../lib/fichas";
 import { Aviso, Campo } from "./ui";
-
-/** Campo numérico que aceita vírgula (1,66) e devolve número ou null. */
-function Numero({ id, valor, onChange, rotulo }: { id: string; valor: number | null; onChange: (n: number | null) => void; rotulo: string }) {
-  const [txt, setTxt] = useState(valor === null ? "" : numeroBr(valor));
-  useEffect(() => {
-    const atual = lerNumero(txt);
-    if (atual !== valor) setTxt(valor === null ? "" : numeroBr(valor));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [valor]);
-  return (
-    <input
-      id={id}
-      aria-label={rotulo}
-      inputMode="decimal"
-      className="mono num"
-      value={txt}
-      onChange={(e) => {
-        setTxt(e.target.value);
-        onChange(lerNumero(e.target.value));
-      }}
-    />
-  );
-}
+import { EditorFaixas, Numero } from "./Faixas";
 
 const CAMPOS: { nome: keyof Versao; rotulo: string; linhas: number; ajuda?: string }[] = [
   { nome: "nome", rotulo: "Nome do indicador", linhas: 2 },
@@ -260,7 +238,6 @@ function EditorComponente({
   const valorTeste = lerNumero(teste);
   const resultado = c.tipo_regra === "envio" ? null : valorTeste === null ? undefined : pontuar(c, valorTeste);
 
-  const setFaixa = (j: number, m: Partial<Faixa>) => onChange({ faixas: c.faixas.map((f, k) => (k === j ? { ...f, ...m } : f)) });
 
   function mudarTipo(t: TipoRegra) {
     const m: Partial<Componente> = { tipo_regra: t };
@@ -304,30 +281,7 @@ function EditorComponente({
       </div>
 
       {c.tipo_regra === "faixas" && (
-        <div className="tabela-rolagem">
-          <table className="dados faixas">
-            <thead>
-              <tr><th>De</th><th>Inclui o início?</th><th>Até</th><th>Inclui o fim?</th><th>Pontos</th><th>Leitura</th><th aria-label="Ações" /></tr>
-            </thead>
-            <tbody>
-              {c.faixas.map((f, j) => (
-                <tr key={j}>
-                  <td><Numero id={`${p}-f${j}-de`} rotulo={`Faixa ${j + 1}: início (vazio = sem limite)`} valor={f.de} onChange={(n) => setFaixa(j, { de: n })} /></td>
-                  <td><input type="checkbox" aria-label={`Faixa ${j + 1}: inclui o início`} checked={f.inclui_de} disabled={f.de === null} onChange={(e) => setFaixa(j, { inclui_de: e.target.checked })} /></td>
-                  <td><Numero id={`${p}-f${j}-ate`} rotulo={`Faixa ${j + 1}: fim (vazio = sem limite)`} valor={f.ate} onChange={(n) => setFaixa(j, { ate: n })} /></td>
-                  <td><input type="checkbox" aria-label={`Faixa ${j + 1}: inclui o fim`} checked={f.inclui_ate} disabled={f.ate === null} onChange={(e) => setFaixa(j, { inclui_ate: e.target.checked })} /></td>
-                  <td><Numero id={`${p}-f${j}-pts`} rotulo={`Faixa ${j + 1}: pontos`} valor={f.pontos} onChange={(n) => setFaixa(j, { pontos: n })} /></td>
-                  <td className="mono">{textoFaixa(f)}</td>
-                  <td><button type="button" className="botao-link" onClick={() => onChange({ faixas: c.faixas.filter((_, k) => k !== j) })}>Remover</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="linha-botoes">
-            <button type="button" className="botao" onClick={() => onChange({ faixas: [...c.faixas, novaFaixa()] })}>Incluir faixa</button>
-            <span className="nota">Deixe "De" ou "Até" vazio para "sem limite". Ex.: "≤ 1,66" = De vazio, Até 1,66 incluído.</span>
-          </div>
-        </div>
+        <EditorFaixas prefixo={p} faixas={c.faixas} onChange={(faixas) => onChange({ faixas })} />
       )}
 
       <Campo rotulo="Meta como sairá no anexo" id={`${p}-texto`} ajuda="Texto da coluna Meta do quadro.">

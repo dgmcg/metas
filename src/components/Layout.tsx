@@ -45,6 +45,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <NavLink to="/cadastros" onClick={fechar}>Cadastros</NavLink>
         <NavLink to="/calendario" onClick={fechar}>Calendário de prazos</NavLink>
         <NavLink to="/modelagem" onClick={fechar}>Catálogo de indicadores</NavLink>
+        <NavLink to="/acervo" onClick={fechar}>Acervo contratual</NavLink>
 
         {futuras.length > 0 && <div className="lateral-grupo">Áreas</div>}
         {futuras.map((a) =>

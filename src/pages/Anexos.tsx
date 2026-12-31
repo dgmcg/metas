@@ -1,12 +1,97 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { mensagemErro } from "../lib/supabase";
 import { carregarCatalogo, carregarComponentes, carregarVersoes, type LinhaCatalogo } from "../lib/catalogo";
-import { numeroBr, somaPontos, type Grupo } from "../lib/fichas";
+import { numeroBr, somaPontos, type Grupo, type Indicador as TIndicador } from "../lib/fichas";
+import { carregarContratos, carregarItens, carregarQuadros } from "../lib/contratos";
+import { STATUS_QUADRO } from "../lib/acervo";
+import { supabase } from "../lib/supabase";
 import { baixar, montarAnexo, type ItemAnexo } from "../lib/anexo";
 import { Aviso, Cabecalho, Campo, Carregando, Selo } from "../components/ui";
 
 export default function Anexos() {
+  const [params] = useSearchParams();
+  const q = params.get("quadro");
+  return q ? <AnexoDoQuadro id={q} /> : <AnexoDoCatalogo />;
+}
+
+/** Anexo técnico de um contrato: os indicadores do quadro, a tabela do IGQ e as metas de produção. */
+function AnexoDoQuadro({ id }: { id: string }) {
+  const [html, setHtml] = useState<string | null>(null);
+  const [info, setInfo] = useState<{ contrato: string; contratoId: string; versao: number; status: string; total: number; minuta: boolean } | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [titulo, setTitulo] = useState("Anexo Técnico · Indicadores e metas do contrato");
+  const [quadroOk, setQuadroOk] = useState(true);
+  const [fichasOk, setFichasOk] = useState(true);
+  const [base, setBase] = useState<{ itens: ItemAnexo[]; grupos: Grupo[]; extras: Pick<Parameters<typeof montarAnexo>[2], "tabelaIgq" | "producao" | "descontos">; sub: string } | null>(null);
+  const ref = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    (async () => {
+      const qs = await carregarQuadros();
+      const q = qs.find((x) => x.id === id);
+      if (!q) throw new Error("Quadro não encontrado.");
+      const [cs, its, g, inds] = await Promise.all([
+        carregarContratos(),
+        carregarItens([q.id]),
+        supabase.from("grupos_indicador").select("id, nome, ordem, ativo").order("ordem"),
+        supabase.from("indicadores").select("*"),
+      ]);
+      if (g.error) throw g.error;
+      if (inds.error) throw inds.error;
+      const c = cs.find((x) => x.id === q.contrato_id);
+      const lista = its[q.id] ?? [];
+      const versoes = await carregarVersoes({ ids: lista.map((i) => i.ficha_versao_id) });
+      const itens: ItemAnexo[] = lista.map((i) => ({
+        indicador: (inds.data as TIndicador[]).find((x) => x.id === i.indicador_id)!,
+        versao: versoes.find((v) => v.id === i.ficha_versao_id)!,
+        comps: i.comps,
+      }));
+      const prod = lista.filter((i) => i.categoria === "quantitativo").map((i) => ({ nome: i.nome_curto, meta_mensal: i.meta_mensal, faixas: i.faixas_repasse }));
+      const descontos = q.regime === "por_indicador" ? Object.fromEntries(lista.map((i) => [i.indicador_id, i.desconto_percentual])) : undefined;
+      const sub = `Contrato de Gestão nº ${c?.numero ?? ""} · ${c?.unidade?.nome ?? ""} · quadro versão ${q.versao} (${STATUS_QUADRO[q.status].rotulo.toLowerCase()})`;
+      setBase({ itens, grupos: (g.data ?? []) as Grupo[], extras: { tabelaIgq: q.regime === "igq" ? q.tabela_igq : undefined, producao: prod, descontos }, sub });
+      setInfo({
+        contrato: c?.numero ?? "", contratoId: q.contrato_id, versao: q.versao, status: STATUS_QUADRO[q.status].rotulo,
+        total: lista.filter((i) => i.categoria === "igq").reduce((s, i) => s + somaPontos(i.comps), 0),
+        minuta: q.status === "rascunho" || itens.some((i) => i.versao.status !== "aprovada"),
+      });
+    })().catch((e) => setErro(mensagemErro(e)));
+  }, [id]);
+
+  useEffect(() => {
+    if (!base || !info) return;
+    setHtml(montarAnexo(base.itens, base.grupos, { titulo, subtitulo: base.sub, incluirQuadro: quadroOk, incluirFichas: fichasOk, minuta: info.minuta, ...base.extras }));
+  }, [base, info, titulo, quadroOk, fichasOk]);
+
+  if (erro) return <Aviso tipo="erro">{erro}</Aviso>;
+  if (!info || html === null) return <Carregando texto="Montando o anexo do contrato…" />;
+  const nome = `anexo-tecnico-CG-${info.contrato.replace(/\W+/g, "-")}-v${info.versao}`;
+  return (
+    <>
+      <p className="nota"><Link to={`/acervo/${info.contratoId}?aba=indicadores`}>← Contrato {info.contrato}</Link></p>
+      <Cabecalho titulo={`Anexo técnico do contrato ${info.contrato}`} sub={`Quadro versão ${info.versao} · ${info.status}`}>
+        <button className="botao primario" onClick={() => baixar(html, nome, "doc")}>Baixar Word (.doc)</button>
+        <button className="botao" onClick={() => ref.current?.contentWindow?.print()}>Imprimir ou salvar em PDF</button>
+        <button className="botao" onClick={() => baixar(html, nome, "html")}>Baixar .html</button>
+      </Cabecalho>
+      {info.minuta && <Aviso tipo="alerta">O quadro ainda é rascunho ou usa fichas não aprovadas: o documento sai marcado como MINUTA.</Aviso>}
+      <div className="layout-ficha">
+        <aside className="painel">
+          <Campo rotulo="Título" id="aq-tit"><input id="aq-tit" value={titulo} onChange={(e) => setTitulo(e.target.value)} /></Campo>
+          <label className="check"><input type="checkbox" checked={quadroOk} onChange={(e) => setQuadroOk(e.target.checked)} /> Quadros de indicadores e metas</label>
+          <label className="check"><input type="checkbox" checked={fichasOk} onChange={(e) => setFichasOk(e.target.checked)} /> Fichas técnicas</label>
+          <p className="nota">Pontos do IGQ no quadro: <strong className="mono">{numeroBr(info.total)}</strong></p>
+        </aside>
+        <section className="painel">
+          <iframe ref={ref} className="previa-anexo" title="Prévia do anexo técnico do contrato" srcDoc={html} />
+        </section>
+      </div>
+    </>
+  );
+}
+
+function AnexoDoCatalogo() {
   const [dados, setDados] = useState<{ grupos: Grupo[]; linhas: LinhaCatalogo[] } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [incluirRascunhos, setIncluirRascunhos] = useState(false);

@@ -2,7 +2,7 @@
 
 Sistema da DGMCG/SES-PE para indicadores e metas dos contratos de gestão com OSS: fichas técnicas, acervo contratual, fiscalização da CTAI, parecer trimestral, monitoramento e descontos.
 
-**Situação:** Fase 2 (catálogo de indicadores e fichas técnicas) sobre a Fase 1 (login, usuários com matriz de acesso, cadastros base, calendário de prazos e auditoria).
+**Situação:** Fase 3 (acervo contratual e quadro de indicadores de cada contrato), sobre a Fase 2 (catálogo de indicadores e fichas técnicas) e a Fase 1 (login, usuários com matriz de acesso, cadastros base, calendário de prazos e auditoria).
 
 ## Como está montado
 
@@ -11,7 +11,7 @@ Sistema da DGMCG/SES-PE para indicadores e metas dos contratos de gestão com OS
 | Tela (React + TypeScript) | este repositório, publicado no GitHub Pages | o GitHub faz o build na nuvem; nada é instalado no computador |
 | Banco e regras de segurança | Supabase (PostgreSQL) | arquivos em `supabase/sql`, colados no SQL Editor |
 | Função de servidor | Supabase Edge Functions | `supabase/functions/admin-usuarios`, colada no editor do Supabase |
-| PDFs (fases seguintes) | Google Drive da conta do sistema | o texto convertido fica no banco |
+| PDFs | SEI ou Google Drive da conta do sistema | o navegador lê o PDF; o banco guarda o texto, o link e a impressão digital (SHA-256) |
 
 ## Segurança
 
@@ -20,7 +20,8 @@ Sistema da DGMCG/SES-PE para indicadores e metas dos contratos de gestão com OS
 - Quem protege os dados é o banco: todas as tabelas têm RLS e negam tudo por padrão.
 - A chave secreta (`service_role` / `sb_secret_...`) fica só nas variáveis da função no Supabase. A publicação **falha de propósito** se alguém tentar usá-la no site.
 - Toda inclusão, alteração e exclusão fica registrada na tabela `auditoria`, que ninguém pode editar.
-- Testes de segurança: `supabase/sql/003_teste_seguranca.sql` (16 verificações) e `005_teste_catalogo.sql` (20 verificações). Nenhum grava nada.
+- Testes de segurança: `003_teste_seguranca.sql` (16 verificações), `005_teste_catalogo.sql` (20) e `008_teste_acervo.sql` (16). Nenhum grava nada.
+- Quadro de indicadores do contrato só vira contratual ligado a um documento do acervo, com fichas aprovadas e IGQ somando 100. Depois disso fica congelado; mudança vira nova versão, e o sistema guarda qual quadro valia em cada data.
 - Ficha técnica só muda em rascunho. Versão aprovada fica congelada; mudança vira nova versão.
 - Toda ficha precisa da aprovação do **Gerente de Processos** e da **Coordenação de Modelagem Técnica**, por pessoas diferentes. A regra está no banco, não só na tela.
 
@@ -42,14 +43,16 @@ Em *Settings › Secrets and variables › Actions › Variables*:
 4. `004_catalogo.sql`: catálogo de indicadores, versões das fichas, metas e pontuação, aprovação dupla.
 5. `005_teste_catalogo.sql`: confere o catálogo e o fluxo de aprovação (pode rodar quantas vezes quiser).
 6. `006_carga_fichas_11TA.sql`: carga inicial com as 16 fichas do 11º TA do HMA, em rascunho. **Não fica neste repositório**: traz anotações internas de revisão e é entregue à parte, só para rodar no Supabase.
+7. `007_acervo_contratos.sql`: acervo (documentos com texto e busca) e quadro de indicadores de cada contrato.
+8. `008_teste_acervo.sql`: confere o acervo, a formalização e as vigências (pode rodar quantas vezes quiser).
 
 `000_limpar_fase1.sql` apaga o que o 001 criou (sem apagar logins), para rodar o 001 de novo do zero. Só no projeto de teste.
 
 ## Fases
 
 1. Fundação · concluída
-2. Catálogo de indicadores e fichas técnicas · **atual**
-3. Acervo e aplicação ao contrato
+2. Catálogo de indicadores e fichas técnicas · concluída
+3. Acervo e aplicação ao contrato · **atual**
 4. Calendário automático, fiscalização mensal, parecer e importação de pareceres em PDF
 5. Monitoramento
 6. Descontos

@@ -1,5 +1,5 @@
 // Monta o anexo técnico (quadro + fichas) como um documento HTML que o Word abre.
-import { POLARIDADES, linhasRegra, numeroBr, somaPontos, type Componente, type Grupo, type Indicador, type Versao } from "./fichas";
+import { POLARIDADES, linhasRegra, numeroBr, somaPontos, textoFaixa, type Componente, type Faixa, type Grupo, type Indicador, type Versao } from "./fichas";
 
 export interface ItemAnexo {
   indicador: Indicador;
@@ -35,21 +35,29 @@ export interface OpcoesAnexo {
   incluirQuadro: boolean;
   incluirFichas: boolean;
   minuta: boolean;
+  /** Pontuação do IGQ → % do valor global (quando o anexo é de um contrato). */
+  tabelaIgq?: Faixa[];
+  /** Metas de produção do contrato. */
+  producao?: { nome: string; meta_mensal: number | null; faixas: Faixa[] }[];
+  /** Modelo anterior: % de desconto por indicador (substitui a coluna de pontos). */
+  descontos?: Record<string, number | null>;
 }
 
 export function montarAnexo(itens: ItemAnexo[], grupos: Grupo[], op: OpcoesAnexo): string {
   const porGrupo = [...grupos, null]
     .map((g) => ({ g, itens: itens.filter((i) => (g ? i.indicador.grupo_id === g.id : !i.indicador.grupo_id)) }))
     .filter((b) => b.itens.length);
-  const total = itens.reduce((s, i) => s + somaPontos(i.comps), 0);
+  const qualidade = itens.filter((i) => i.indicador.categoria !== "quantitativo");
+  const porGrupoQ = porGrupo.map((g) => ({ g: g.g, itens: g.itens.filter((i) => i.indicador.categoria !== "quantitativo") })).filter((g) => g.itens.length);
+  const total = qualidade.reduce((s, i) => s + somaPontos(i.comps), 0);
 
   let quadro = "";
   if (op.incluirQuadro) {
     quadro += `<h2>Quadro de indicadores</h2><table class="quadro" border="1" cellspacing="0" cellpadding="4" width="100%">
       <colgroup><col width="11%"><col width="17%"><col width="17%"><col width="25%"><col width="14%"><col width="8%"><col width="8%"></colgroup><thead><tr>
       <th>Grupo</th><th>Indicador</th><th>Especificação</th><th>Meta</th><th>Fonte de verificação</th>
-      <th>Pontuação por indicador</th><th>Pontuação por grupo</th></tr></thead><tbody>`;
-    for (const b of porGrupo) {
+      ${op.descontos ? `<th colspan="2">Desconto se não cumprida (% do repasse mensal)</th>` : `<th>Pontuação por indicador</th><th>Pontuação por grupo</th>`}</tr></thead><tbody>`;
+    for (const b of porGrupoQ) {
       const ptsGrupo = b.itens.reduce((s, i) => s + somaPontos(i.comps), 0);
       b.itens.forEach((i, idx) => {
         const metas = i.comps.length
@@ -61,12 +69,33 @@ export function montarAnexo(itens: ItemAnexo[], grupos: Grupo[], op: OpcoesAnexo
           <td>${esc(i.versao.objetivo)}</td>
           <td>${metas}</td>
           <td>${esc(i.versao.fonte_verificacao)}</td>
-          <td class="num">${numeroBr(somaPontos(i.comps))}</td>
-          ${idx === 0 ? `<td rowspan="${b.itens.length}" class="num">${numeroBr(ptsGrupo)}</td>` : ""}
+          ${op.descontos
+            ? `<td class="num" colspan="2">${numeroBr(op.descontos[i.indicador.id] ?? null)}%</td>`
+            : `<td class="num">${numeroBr(somaPontos(i.comps))}</td>${idx === 0 ? `<td rowspan="${b.itens.length}" class="num">${numeroBr(ptsGrupo)}</td>` : ""}`}
         </tr>`;
       });
     }
-    quadro += `<tr class="total"><td colspan="5">TOTAL</td><td class="num" colspan="2">${numeroBr(total)}</td></tr></tbody></table>`;
+    if (!op.descontos) quadro += `<tr class="total"><td colspan="5">TOTAL</td><td class="num" colspan="2">${numeroBr(total)}</td></tr>`;
+    quadro += `</tbody></table>`;
+  }
+  if (op.tabelaIgq && op.tabelaIgq.length) {
+    quadro += `<h2>Pontuação do Índice Global de Qualidade e valor a pagar</h2><table class="quadro" border="1" cellspacing="0" cellpadding="4" width="60%">
+      <thead><tr><th>Pontuação do IGQ</th><th>Valor a pagar</th></tr></thead><tbody>${[...op.tabelaIgq]
+        .sort((a, b) => (b.pontos ?? 0) - (a.pontos ?? 0))
+        .map((f) => `<tr><td>${esc(textoFaixa(f))}</td><td>${numeroBr(f.pontos)}% do valor global do contrato</td></tr>`)
+        .join("")}</tbody></table>`;
+  }
+  if (op.producao && op.producao.length) {
+    quadro += `<h2>Metas de produção</h2><table class="quadro" border="1" cellspacing="0" cellpadding="4" width="100%">
+      <thead><tr><th>Linha de produção</th><th>Meta mensal</th><th>Volume alcançado no trimestre</th><th>Valor a pagar</th></tr></thead><tbody>`;
+    for (const p of op.producao) {
+      const fs = [...p.faixas].sort((a, b) => (b.pontos ?? 0) - (a.pontos ?? 0) || (b.de ?? -1) - (a.de ?? -1));
+      fs.forEach((f, k) => {
+        quadro += `<tr>${k === 0 ? `<td rowspan="${fs.length}">${esc(p.nome)}</td><td rowspan="${fs.length}" class="num">${numeroBr(p.meta_mensal)}</td>` : ""}
+          <td>${esc(textoFaixa(f))}% do volume contratado</td><td>${numeroBr(f.pontos)}% do valor global do contrato</td></tr>`;
+      });
+    }
+    quadro += `</tbody></table>`;
   }
 
   let fichas = "";
