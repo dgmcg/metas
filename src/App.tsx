@@ -22,6 +22,9 @@ import Trimestre from "./pages/Trimestre";
 import ImportarParecer from "./pages/ImportarParecer";
 import Monitoramento from "./pages/Monitoramento";
 import MonitoramentoUnidade from "./pages/MonitoramentoUnidade";
+import Descontos from "./pages/Descontos";
+import Desconto from "./pages/Desconto";
+import Repasses from "./pages/Repasses";
 import { Aviso, Carregando } from "./components/ui";
 
 function Protegida({ children, area, nivel }: { children: ReactNode; area?: Area; nivel?: Nivel }) {
@@ -61,6 +64,9 @@ function Rotas() {
       <Route path="/fiscalizacao/:id" element={<Protegida area="fiscalizacao"><Trimestre /></Protegida>} />
       <Route path="/monitoramento" element={<Protegida area="monitoramento"><Monitoramento /></Protegida>} />
       <Route path="/monitoramento/:contratoId" element={<Protegida area="monitoramento"><MonitoramentoUnidade /></Protegida>} />
+      <Route path="/descontos" element={<Protegida area="descontos"><Descontos /></Protegida>} />
+      <Route path="/descontos/repasses" element={<Protegida area="descontos"><Repasses /></Protegida>} />
+      <Route path="/descontos/:id" element={<Protegida area="descontos"><Desconto /></Protegida>} />
       <Route path="/admin/usuarios" element={<Protegida area="admin"><Usuarios /></Protegida>} />
       <Route path="/admin/auditoria" element={<Protegida area="admin"><Auditoria /></Protegida>} />
       <Route path="*" element={<Navigate to="/" replace />} />

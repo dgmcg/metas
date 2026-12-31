@@ -432,3 +432,12 @@ td.sem.quebra { border-left: 3px dashed var(--accent); }
 .g-ponto { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
 .g-mira { stroke: var(--muted); stroke-width: 1; }
 .g-dica { position: absolute; top: 24px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: grid; gap: 2px; pointer-events: none; white-space: nowrap; z-index: 3; }
+
+/* ---------- Fase 6 · descontos ---------- */
+dl.memoria { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0 0 10px; font-size: 14px; }
+dl.memoria dt { color: var(--muted); font-size: 12.5px; padding-top: 1px; }
+dl.memoria dd { margin: 0; }
+@media (max-width: 520px) { dl.memoria { grid-template-columns: 1fr; } dl.memoria dd { margin-bottom: 6px; } }
+ol.andamento { list-style: none; margin: 0 0 12px; padding: 0 0 0 14px; border-left: 2px solid var(--line); display: grid; gap: 12px; }
+ol.andamento li { position: relative; display: grid; gap: 2px; }
+ol.andamento li::before { content: ""; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
