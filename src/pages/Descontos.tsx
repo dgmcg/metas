@@ -90,6 +90,7 @@ export default function Descontos() {
         sub="Apontamentos gerados do parecer CTAI validado, com valor em R$ sobre o repasse mensal, e o caminho de cada um: notificação, defesa, recurso hierárquico e aplicação no repasse. A compensação de produção (art. 15-A) é feita sozinha."
       >
         <Link className="botao" to="/descontos/repasses">Repasses dos contratos</Link>
+        {editor && <Link className="botao" to="/descontos/historico">Importar histórico (AppSheet)</Link>}
       </Cabecalho>
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       {msg && <Aviso tipo="ok">{msg}</Aviso>}
@@ -153,7 +154,7 @@ export default function Descontos() {
                     <td>{nome(a.contrato_id)}</td>
                     <td>{a.competencia ? mesAno(a.competencia) : `${a.trimestre}º/${a.ano}`}<div className="lista-sub">Parecer {a.numero_parecer ?? "—"}</div></td>
                     <td><Link to={`/descontos/${a.id}`}>{a.descricao}</Link><div className="lista-sub">{ORIGENS[a.origem]}</div></td>
-                    <td className="num">{a.percentual.toLocaleString("pt-BR")}{a.origem === "producao" ? " p.p." : "%"}</td>
+                    <td className="num">{a.percentual === null ? <span className="lista-sub">histórico</span> : <>{a.percentual.toLocaleString("pt-BR")}{a.origem === "producao" ? " p.p." : "%"}</>}</td>
                     <td className="num">
                       {a.valor_final === null ? <Selo tipo="alerta">falta repasse</Selo> : reais(a.valor_final)}
                       {a.valor_calculado !== null && a.valor_final !== null && a.valor_final !== a.valor_calculado && <div className="lista-sub">calculado {reais(a.valor_calculado)}</div>}

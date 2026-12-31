@@ -75,7 +75,7 @@ export interface Apontamento {
   ano: number;
   trimestre: number;
   descricao: string;
-  percentual: number;
+  percentual: number | null;
   meses_base: string[];
   base_total: number | null;
   valor_calculado: number | null;
@@ -86,6 +86,8 @@ export interface Apontamento {
   status: StatusDesconto;
   criado_em: string;
   atualizado_em: string;
+  /** preenchido no histórico importado (AppSheet) */
+  id_externo: string | null;
 }
 
 export interface Evento {
@@ -118,7 +120,7 @@ export interface Repasse {
 const num = (x: unknown) => (x === null || x === undefined ? null : Number(x));
 
 export function normalizar(a: Apontamento): Apontamento {
-  return { ...a, percentual: Number(a.percentual), base_total: num(a.base_total), valor_calculado: num(a.valor_calculado), valor_final: num(a.valor_final) };
+  return { ...a, percentual: num(a.percentual), base_total: num(a.base_total), valor_calculado: num(a.valor_calculado), valor_final: num(a.valor_final) };
 }
 
 export async function carregarApontamentos(contrato?: string): Promise<Apontamento[]> {

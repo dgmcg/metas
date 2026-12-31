@@ -20,7 +20,7 @@ Sistema da DGMCG/SES-PE para indicadores e metas dos contratos de gestão com OS
 - Quem protege os dados é o banco: todas as tabelas têm RLS e negam tudo por padrão.
 - A chave secreta (`service_role` / `sb_secret_...`) fica só nas variáveis da função no Supabase. A publicação **falha de propósito** se alguém tentar usá-la no site.
 - Toda inclusão, alteração e exclusão fica registrada na tabela `auditoria`, que ninguém pode editar.
-- Testes de segurança: `003_teste_seguranca.sql` (16 verificações), `005_teste_catalogo.sql` (20), `008_teste_acervo.sql` (16), `010_teste_fiscalizacao.sql` (16), `012_teste_importacao.sql` (10), `014_teste_monitoramento.sql` (6) e `016_teste_descontos.sql` (12). Nenhum grava nada.
+- Testes de segurança: `003_teste_seguranca.sql` (16 verificações), `005_teste_catalogo.sql` (20), `008_teste_acervo.sql` (16), `010_teste_fiscalizacao.sql` (16), `012_teste_importacao.sql` (10), `014_teste_monitoramento.sql` (6), `016_teste_descontos.sql` (12) e `018_teste_historico.sql` (7). Nenhum grava nada.
 - Trimestre validado fica travado no banco. Correção só por retificação, que guarda a versão anterior e gera o quadro “Onde se lê / Leia-se”. Pontos e resultados são calculados pelo banco, não pela tela.
 - Quadro de indicadores do contrato só vira contratual ligado a um documento do acervo, com fichas aprovadas e IGQ somando 100. Depois disso fica congelado; mudança vira nova versão, e o sistema guarda qual quadro valia em cada data.
 - Ficha técnica só muda em rascunho. Versão aprovada fica congelada; mudança vira nova versão.
@@ -54,6 +54,8 @@ Em *Settings › Secrets and variables › Actions › Variables*:
 14. `014_teste_monitoramento.sql`: confere que o painel só enxerga dado validado e respeita as permissões (pode rodar quantas vezes quiser).
 15. `015_descontos.sql`: repasse mensal por contrato, apontamentos de desconto, fluxo (notificação, defesa, recurso, aplicação) e compensação de produção.
 16. `016_teste_descontos.sql`: confere geração, valores, fluxo, compensação, retificação e permissões (pode rodar quantas vezes quiser).
+17. `017_historico_descontos.sql`: importação do histórico de descontos da planilha do AppSheet (de-para de unidades, itens com as etapas registradas).
+18. `018_teste_historico.sql`: confere a importação, a repetição sem duplicar e o desfazer (pode rodar quantas vezes quiser).
 
 `000_limpar_fase1.sql` apaga o que o 001 criou (sem apagar logins), para rodar o 001 de novo do zero. Só no projeto de teste.
 

@@ -5,7 +5,7 @@ const ap = (p: Partial<Apontamento>): Apontamento => ({
   id: "a", contrato_id: "c", trimestre_id: "t", versao_trimestre: 1, numero_parecer: "10/2026", origem: "igq", indicador_id: null,
   competencia: "2026-04-01", ano: 2026, trimestre: 2, descricao: "IGQ de 04/2026: 79 pontos", percentual: 4, meses_base: ["2026-04-01"],
   base_total: 900000, valor_calculado: 36000, valor_final: 36000, memoria: {}, compensavel: false, compensar_ate: null,
-  status: "apontado", criado_em: "", atualizado_em: "", ...p,
+  status: "apontado", criado_em: "", atualizado_em: "", id_externo: null, ...p,
 });
 
 describe("descontos", () => {

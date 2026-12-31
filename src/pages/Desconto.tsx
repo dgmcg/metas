@@ -44,20 +44,31 @@ export default function Desconto() {
 
   if (erro && !a) return <Aviso tipo="erro">{erro}</Aviso>;
   if (!a) return <Carregando />;
-  const m = a.memoria as Record<string, number | boolean | Record<string, number>>;
+  const m = a.memoria as Record<string, number | boolean | string | null | Record<string, number>>;
   const comp = m.compensacao as Record<string, number> | undefined;
   const fmt = (v: unknown, casas = 2) => (typeof v === "number" ? v.toLocaleString("pt-BR", { maximumFractionDigits: casas }) : "—");
 
   return (
     <>
       <p className="nota"><Link to="/descontos">← Descontos</Link></p>
-      <Cabecalho titulo={a.descricao} sub={`${contrato?.unidade?.nome ?? ""} · Contrato ${contrato?.numero ?? ""} · Parecer CTAI ${a.numero_parecer ?? "—"} (${a.trimestre}º trimestre de ${a.ano})`}>
+      <Cabecalho titulo={a.descricao} sub={`${contrato?.unidade?.nome ?? ""} · Contrato ${contrato?.numero ?? ""} · ${a.id_externo ? "Histórico do AppSheet" : `Parecer CTAI ${a.numero_parecer ?? "—"}`} (${a.trimestre}º trimestre de ${a.ano})`}>
         <Selo tipo={STATUS[a.status].selo}>{STATUS[a.status].rotulo}</Selo>
       </Cabecalho>
 
       <div className="parecer-layout">
         <section className="painel">
           <h2>Memória de cálculo</h2>
+          {a.id_externo ? (
+            <dl className="memoria">
+              <dt>Origem</dt><dd>Histórico importado do AppSheet ({String(m.grupo ?? "")}) · registro {String(m.registro ?? "")}, item {String(m.item ?? "")}</dd>
+              <dt>Valor apontado</dt><dd>{reais(a.valor_calculado)}</dd>
+              {m.decisao_planilha && <><dt>Decisão na planilha</dt><dd>{String(m.decisao_planilha)}</dd></>}
+              {m.julgamento && <><dt>Julgamento</dt><dd className="texto-longo">{String(m.julgamento)}</dd></>}
+              {m.prazo_compensacao && <><dt>Prazo de compensação</dt><dd>{mesAno(String(m.prazo_compensacao))}</dd></>}
+              {m.parecer_arquivo && <><dt>Arquivo do parecer</dt><dd>{String(m.parecer_arquivo)}</dd></>}
+              <dt>Valor atual</dt><dd><strong>{reais(a.valor_final)}</strong></dd>
+            </dl>
+          ) : (
           <dl className="memoria">
             <dt>Origem</dt><dd>{ORIGENS[a.origem]}</dd>
             {a.origem === "producao" && (
@@ -68,17 +79,18 @@ export default function Desconto() {
             )}
             {a.origem === "igq" && <><dt>IGQ do mês</dt><dd>{fmt(m.pontos)} pontos · paga {fmt(m.pago)}% de {fmt(m.maximo)}%</dd></>}
             {a.origem === "indicador" && <><dt>Situação</dt><dd>{m.impossibilitado ? "Impossibilitado de análise" : "Meta não cumprida"}</dd></>}
-            <dt>Desconto</dt><dd>{a.percentual.toLocaleString("pt-BR")} {a.origem === "producao" ? "ponto(s) percentual(is) do repasse" : "% do repasse do mês"}</dd>
+            <dt>Desconto</dt><dd>{(a.percentual ?? 0).toLocaleString("pt-BR")} {a.origem === "producao" ? "ponto(s) percentual(is) do repasse" : "% do repasse do mês"}</dd>
             <dt>Base</dt><dd>{a.base_total === null ? <Selo tipo="alerta">falta cadastrar o repasse</Selo> : `${reais(a.base_total)} (${a.meses_base.map(mesAno).join(", ")})`}</dd>
-            <dt>Valor calculado</dt><dd>{a.base_total === null ? "—" : `${reais(a.base_total)} × ${a.percentual.toLocaleString("pt-BR")}% = ${reais(a.valor_calculado)}`}</dd>
+            <dt>Valor calculado</dt><dd>{a.base_total === null ? "—" : `${reais(a.base_total)} × ${(a.percentual ?? 0).toLocaleString("pt-BR")}% = ${reais(a.valor_calculado)}`}</dd>
             {comp && <><dt>Compensação</dt><dd>{fmt(comp.excedente_usado, 0)} de produção excedente usada · produção ajustada {fmt(comp.percentual_ajustado)}% · desconto ajustado {fmt(comp.desconto_ajustado)} p.p.</dd></>}
             <dt>Valor atual</dt><dd><strong>{reais(a.valor_final)}</strong></dd>
           </dl>
+          )}
           {a.compensavel && STATUS[a.status].aberto && (
             <Aviso tipo="info">Compensável até o {a.compensar_ate}º trimestre de {a.ano}. Se a unidade produzir acima de 115% da meta nesse período, o sistema abate sozinho quando o parecer for validado e os apontamentos gerados.</Aviso>
           )}
           {a.base_total === null && editor && <Aviso tipo="alerta">Cadastre o repasse em <Link to="/descontos/repasses">Repasses dos contratos</Link> e use “Recalcular valores”.</Aviso>}
-          <p className="nota">Regra aplicada: valor = soma do repasse mensal dos meses de referência (sem o rateio indireto, quando o contrato manda excluir) × percentual de desconto.</p>
+          {!a.id_externo && <p className="nota">Regra aplicada: valor = soma do repasse mensal dos meses de referência (sem o rateio indireto, quando o contrato manda excluir) × percentual de desconto.</p>}
         </section>
 
         <section className="painel">
@@ -87,7 +99,7 @@ export default function Desconto() {
             {eventos.map((e) => (
               <li key={e.id}>
                 <div className="alerta-cab">
-                  <strong>{EVENTOS[e.tipo]}</strong>
+                  <strong>{e.tipo === "geracao" && a.id_externo ? "Importado do AppSheet" : EVENTOS[e.tipo]}</strong>
                   <span className="lista-sub">{e.data ? e.data.split("-").reverse().join("/") : ""}</span>
                 </div>
                 <div className="nota">

@@ -25,6 +25,7 @@ import MonitoramentoUnidade from "./pages/MonitoramentoUnidade";
 import Descontos from "./pages/Descontos";
 import Desconto from "./pages/Desconto";
 import Repasses from "./pages/Repasses";
+import ImportarHistorico from "./pages/ImportarHistorico";
 import { Aviso, Carregando } from "./components/ui";
 
 function Protegida({ children, area, nivel }: { children: ReactNode; area?: Area; nivel?: Nivel }) {
@@ -66,6 +67,7 @@ function Rotas() {
       <Route path="/monitoramento/:contratoId" element={<Protegida area="monitoramento"><MonitoramentoUnidade /></Protegida>} />
       <Route path="/descontos" element={<Protegida area="descontos"><Descontos /></Protegida>} />
       <Route path="/descontos/repasses" element={<Protegida area="descontos"><Repasses /></Protegida>} />
+      <Route path="/descontos/historico" element={<Protegida area="descontos" nivel="edicao"><ImportarHistorico /></Protegida>} />
       <Route path="/descontos/:id" element={<Protegida area="descontos"><Desconto /></Protegida>} />
       <Route path="/admin/usuarios" element={<Protegida area="admin"><Usuarios /></Protegida>} />
       <Route path="/admin/auditoria" element={<Protegida area="admin"><Auditoria /></Protegida>} />
