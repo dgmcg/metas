@@ -1,8 +1,18 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { useState, type ReactNode } from "react";
 import { useSessao } from "../lib/sessao";
 import { ambiente } from "../lib/supabase";
 import { AREAS, FASE_ATUAL, pode } from "../lib/areas";
+
+/** Item do menu lateral com ícone (caracteres unicode, sem biblioteca externa, como no GGCCG). */
+function Item({ to, ico, end, onClick, children }: { to: string; ico: string; end?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <NavLink to={to} end={end} onClick={onClick}>
+      <span className="ico" aria-hidden="true">{ico}</span>
+      <span>{children}</span>
+    </NavLink>
+  );
+}
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { perfil, sair } = useSessao();
@@ -22,9 +32,10 @@ export default function Layout({ children }: { children: ReactNode }) {
         >
           ☰
         </button>
+        <span className="selo-sistema" aria-hidden="true">SM</span>
         <div className="marca">
           <span className="marca-nome">Sistema de Metas</span>
-          <span className="marca-org">DGMCG · SES-PE</span>
+          <span className="marca-org">Contratos de Gestão · DGMCG · SES-PE</span>
         </div>
         {ambiente !== "producao" && (
           <span className="ambiente" title="Dados deste ambiente são de teste">
@@ -33,24 +44,25 @@ export default function Layout({ children }: { children: ReactNode }) {
         )}
         <div className="usuario">
           <span className="usuario-nome">{perfil?.nome || perfil?.email}</span>
-          <button className="botao-link" onClick={() => void sair()}>
+          <Link className="botao-topo secundario" to="/trocar-senha">Minha senha</Link>
+          <button className="botao-topo" onClick={() => void sair()}>
             Sair
           </button>
         </div>
       </header>
 
       <nav className={`lateral ${menuAberto ? "aberta" : ""}`} aria-label="Navegação principal">
-        <NavLink to="/" end onClick={fechar}>Início</NavLink>
+        <Item to="/" end ico="⌂" onClick={fechar}>Início</Item>
         <div className="lateral-grupo">Base</div>
-        <NavLink to="/cadastros" onClick={fechar}>Cadastros</NavLink>
-        <NavLink to="/calendario" onClick={fechar}>Calendário de prazos</NavLink>
-        <NavLink to="/modelagem" onClick={fechar}>Catálogo de indicadores</NavLink>
-        <NavLink to="/acervo" onClick={fechar}>Acervo contratual</NavLink>
+        <Item to="/cadastros" ico="▤" onClick={fechar}>Cadastros</Item>
+        <Item to="/calendario" ico="◷" onClick={fechar}>Calendário de prazos</Item>
+        <Item to="/modelagem" ico="◈" onClick={fechar}>Catálogo de indicadores</Item>
+        <Item to="/acervo" ico="▣" onClick={fechar}>Acervo contratual</Item>
 
         {(futuras.length > 0 || pode(acessos, "fiscalizacao") || pode(acessos, "monitoramento") || pode(acessos, "descontos")) && <div className="lateral-grupo">Áreas</div>}
-        {pode(acessos, "fiscalizacao") && <NavLink to="/fiscalizacao" onClick={fechar}>Fiscalização CTAI</NavLink>}
-        {pode(acessos, "monitoramento") && <NavLink to="/monitoramento" onClick={fechar}>Monitoramento</NavLink>}
-        {pode(acessos, "descontos") && <NavLink to="/descontos" onClick={fechar}>Descontos</NavLink>}
+        {pode(acessos, "fiscalizacao") && <Item to="/fiscalizacao" ico="☑" onClick={fechar}>Fiscalização CTAI</Item>}
+        {pode(acessos, "monitoramento") && <Item to="/monitoramento" ico="▦" onClick={fechar}>Monitoramento</Item>}
+        {pode(acessos, "descontos") && <Item to="/descontos" ico="%" onClick={fechar}>Descontos</Item>}
         {futuras.map((a) =>
           pode(acessos, a.id) ? (
             <span key={a.id} className="lateral-futura" title={`Chega na Fase ${a.fase}`}>
@@ -62,10 +74,11 @@ export default function Layout({ children }: { children: ReactNode }) {
         {pode(acessos, "admin") && (
           <>
             <div className="lateral-grupo">Administração</div>
-            <NavLink to="/admin/usuarios" onClick={fechar}>Usuários e acessos</NavLink>
-            <NavLink to="/admin/auditoria" onClick={fechar}>Auditoria</NavLink>
+            <Item to="/admin/usuarios" ico="☺" onClick={fechar}>Usuários e acessos</Item>
+            <Item to="/admin/auditoria" ico="≡" onClick={fechar}>Auditoria</Item>
           </>
         )}
+        <div className="lateral-rodape">Governo de Pernambuco<br />Secretaria Estadual de Saúde</div>
       </nav>
 
       <main className="conteudo">{children}</main>

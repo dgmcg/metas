@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Navigate } from "react-router-dom";
-import { supabase, mensagemErro, ambiente } from "../lib/supabase";
+import { supabase, mensagemErro } from "../lib/supabase";
 import { useSessao } from "../lib/sessao";
 import { Aviso, Campo } from "../components/ui";
+import { TelaAcesso } from "../components/Acesso";
 
 export default function Login() {
   const { sessao, perfil } = useSessao();
@@ -23,14 +24,9 @@ export default function Login() {
   }
 
   return (
-    <main className="centro">
-      <form className="cartao-login" onSubmit={entrar}>
-        <div className="login-marca">
-          <span className="eyebrow">DGMCG · SES-PE</span>
-          <h1>Sistema de Metas</h1>
-          <p>Indicadores e metas dos contratos de gestão</p>
-          {ambiente === "teste" && <span className="ambiente">Ambiente de teste</span>}
-        </div>
+    <TelaAcesso>
+      <form className="formulario" onSubmit={entrar}>
+        <h2>Entrar</h2>
         <Campo rotulo="E-mail" id="email">
           <input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </Campo>
@@ -43,6 +39,6 @@ export default function Login() {
         </button>
         <p className="nota">Esqueceu a senha? Peça ao administrador uma nova senha temporária.</p>
       </form>
-    </main>
+    </TelaAcesso>
   );
 }

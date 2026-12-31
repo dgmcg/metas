@@ -79,7 +79,7 @@ function Rotas() {
 export default function App() {
   if (!configurado) {
     return (
-      <main className="centro">
+      <main className="tela-acesso">
         <Aviso tipo="erro" titulo="Sistema sem configuração">
           Faltam o endereço e a chave pública do Supabase. No GitHub, confira em Settings › Secrets and variables ›
           Actions › Variables os itens VITE_SUPABASE_URL e VITE_SUPABASE_KEY, e publique de novo.

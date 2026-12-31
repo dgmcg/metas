@@ -4,6 +4,7 @@ import { supabase, mensagemErro } from "../lib/supabase";
 import { useSessao } from "../lib/sessao";
 import { problemaSenha } from "../lib/util";
 import { Aviso, Campo, Carregando } from "../components/ui";
+import { TelaAcesso } from "../components/Acesso";
 
 export default function TrocarSenha() {
   const { carregando, sessao, perfil, recarregarPerfil, sair } = useSessao();
@@ -15,6 +16,7 @@ export default function TrocarSenha() {
 
   if (carregando) return <Carregando />;
   if (!sessao) return <Navigate to="/entrar" replace />;
+  const primeiroAcesso = perfil?.deve_trocar_senha !== false;
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
@@ -36,16 +38,16 @@ export default function TrocarSenha() {
   }
 
   return (
-    <main className="centro">
-      <form className="cartao-login" onSubmit={salvar}>
-        <div className="login-marca">
-          <span className="eyebrow">Primeiro acesso</span>
-          <h1>Crie sua senha</h1>
-          <p>
-            {perfil?.nome ? `${perfil.nome}, a` : "A"} senha que você recebeu é temporária. Escolha uma senha só sua
-            com pelo menos 10 caracteres, misturando letras e números.
-          </p>
-        </div>
+    <TelaAcesso>
+      <form className="formulario" onSubmit={salvar}>
+        <span className="eyebrow">{primeiroAcesso ? "Primeiro acesso" : "Minha senha"}</span>
+        <h2>{primeiroAcesso ? "Crie sua senha" : "Trocar minha senha"}</h2>
+        <p className="nota">
+          {primeiroAcesso
+            ? `${perfil?.nome ? `${perfil.nome}, a` : "A"} senha que você recebeu é temporária. Escolha uma senha só sua.`
+            : "Escolha uma senha nova."}{" "}
+          Use pelo menos 10 caracteres, misturando letras e números.
+        </p>
         <Campo rotulo="Nova senha" id="nova">
           <input id="nova" type="password" autoComplete="new-password" required value={senha} onChange={(e) => setSenha(e.target.value)} />
         </Campo>
@@ -54,12 +56,14 @@ export default function TrocarSenha() {
         </Campo>
         {erro && <Aviso tipo="erro">{erro}</Aviso>}
         <button className="botao primario" type="submit" disabled={enviando}>
-          {enviando ? "Salvando…" : "Salvar senha e entrar"}
+          {enviando ? "Salvando…" : primeiroAcesso ? "Salvar senha e entrar" : "Salvar nova senha"}
         </button>
-        <button type="button" className="botao-link" onClick={() => void sair()}>
-          Sair
-        </button>
+        {primeiroAcesso ? (
+          <button type="button" className="botao-link" onClick={() => void sair()}>Sair</button>
+        ) : (
+          <button type="button" className="botao-link" onClick={() => navegar("/")}>Voltar sem trocar</button>
+        )}
       </form>
-    </main>
+    </TelaAcesso>
   );
 }
