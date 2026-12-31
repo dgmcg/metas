@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase, mensagemErro } from "../lib/supabase";
 import { useSessao } from "../lib/sessao";
@@ -6,6 +6,7 @@ import { pode } from "../lib/areas";
 import { carregarContratos, carregarQuadros, type ContratoResumo, type Quadro } from "../lib/contratos";
 import { STATUS_TRIMESTRE, trimestreAnterior, trimestreDe, type StatusTrimestre } from "../lib/apuracao";
 import { Aviso, Cabecalho, Carregando, Selo } from "../components/ui";
+import { Trecho } from "./Acervo";
 
 interface TrimestreResumo {
   id: string;
@@ -95,7 +96,9 @@ export default function Fiscalizacao() {
       <Cabecalho
         titulo="Fiscalização CTAI"
         sub="Lançamento mensal dos resultados, conferência do trimestre, parecer técnico e validação. Cada trimestre validado fica travado; correções só por retificação, que guarda a versão anterior."
-      />
+      >
+        {editor && <Link className="botao" to="/fiscalizacao/importar">Importar parecer em PDF</Link>}
+      </Cabecalho>
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
 
       <section className="painel">
@@ -174,6 +177,61 @@ export default function Fiscalizacao() {
           </div>
         )}
       </section>
+
+      <BuscaPareceres contratos={contratos ?? []} />
     </>
   );
 }
+
+interface Achado {
+  id: string;
+  trimestre_id: string;
+  contrato_id: string;
+  ano: number;
+  trimestre: number;
+  numero_parecer: string | null;
+  arquivo_nome: string;
+  trecho: string;
+}
+
+/** Busca no texto dos pareceres importados. */
+function BuscaPareceres({ contratos }: { contratos: ContratoResumo[] }) {
+  const [termo, setTermo] = useState("");
+  const [achados, setAchados] = useState<Achado[] | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  async function buscar(e: FormEvent) {
+    e.preventDefault();
+    if (!termo.trim()) return;
+    setErro(null);
+    const r = await supabase.rpc("buscar_pareceres", { p_termo: termo.trim() });
+    if (r.error) return setErro(mensagemErro(r.error));
+    setAchados((r.data ?? []) as Achado[]);
+  }
+  return (
+    <section className="painel">
+      <h2>Buscar nos pareceres importados</h2>
+      <form className="cab-form" onSubmit={buscar}>
+        <input type="search" placeholder="Ex.: glosa, escala médica, satisfação" value={termo} onChange={(e) => setTermo(e.target.value)} aria-label="Termo de busca" style={{ flex: "1 1 260px" }} />
+        <button className="botao">Buscar</button>
+      </form>
+      {erro && <Aviso tipo="erro">{erro}</Aviso>}
+      {achados && achados.length === 0 && <p className="nota">Nada encontrado.</p>}
+      {achados && achados.length > 0 && (
+        <ul className="lista-achados">
+          {achados.map((a) => {
+            const c = contratos.find((x) => x.id === a.contrato_id);
+            return (
+              <li key={a.id}>
+                <Link to={`/fiscalizacao/${a.trimestre_id}`}>
+                  {c?.unidade?.sigla || c?.unidade?.nome || "Contrato"} · {a.trimestre}º trimestre de {a.ano}{a.numero_parecer ? ` · Parecer ${a.numero_parecer}` : ""}
+                </Link>
+                <div><Trecho texto={a.trecho} /></div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+

@@ -19,6 +19,7 @@ import Contrato from "./pages/Contrato";
 import Instrumento from "./pages/Instrumento";
 import Fiscalizacao from "./pages/Fiscalizacao";
 import Trimestre from "./pages/Trimestre";
+import ImportarParecer from "./pages/ImportarParecer";
 import { Aviso, Carregando } from "./components/ui";
 
 function Protegida({ children, area, nivel }: { children: ReactNode; area?: Area; nivel?: Nivel }) {
@@ -54,6 +55,7 @@ function Rotas() {
       <Route path="/acervo/instrumento/:id" element={<Protegida><Instrumento /></Protegida>} />
       <Route path="/acervo/:id" element={<Protegida><Contrato /></Protegida>} />
       <Route path="/fiscalizacao" element={<Protegida area="fiscalizacao"><Fiscalizacao /></Protegida>} />
+      <Route path="/fiscalizacao/importar" element={<Protegida area="fiscalizacao" nivel="edicao"><ImportarParecer /></Protegida>} />
       <Route path="/fiscalizacao/:id" element={<Protegida area="fiscalizacao"><Trimestre /></Protegida>} />
       <Route path="/admin/usuarios" element={<Protegida area="admin"><Usuarios /></Protegida>} />
       <Route path="/admin/auditoria" element={<Protegida area="admin"><Auditoria /></Protegida>} />

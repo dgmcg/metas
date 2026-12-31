@@ -72,6 +72,16 @@ export interface DadosTrimestre {
   entregas: Record<string, { data_entrega: string | null; observacao: string | null }>;
   prazos: Record<string, string>;
   versoes: { versao: number; validado_em: string; numero_parecer: string | null; resultados: Resultado[] }[];
+  importados?: ParecerImportado[];
+}
+
+export interface ParecerImportado {
+  id: string;
+  arquivo_nome: string;
+  numero_parecer: string | null;
+  link_sei: string | null;
+  paginas: number;
+  importado_em: string;
 }
 
 const num = (x: unknown) => (x === null || x === undefined ? null : Number(x));
@@ -82,13 +92,14 @@ export async function carregarTrimestre(id: string, meses: string[] | null = nul
   const tri = t.data as Trimestre;
   const comp = meses ?? [0, 1, 2].map((k) => `${tri.ano}-${String((tri.trimestre - 1) * 3 + 1 + k).padStart(2, "0")}-01`);
 
-  const [it, rs, en, vs] = await Promise.all([
+  const [it, rs, en, vs, im] = await Promise.all([
     supabase.rpc("itens_do_trimestre", { p_trimestre: id }),
     supabase.from("resultados").select("*").eq("trimestre_id", id),
     supabase.from("entregas").select("*").eq("contrato_id", tri.contrato_id).in("competencia", comp),
     supabase.from("trimestre_versoes").select("versao, validado_em, numero_parecer, resultados").eq("trimestre_id", id).order("versao"),
+    supabase.from("pareceres_importados").select("id, arquivo_nome, numero_parecer, link_sei, paginas, importado_em").eq("trimestre_id", id).order("importado_em"),
   ]);
-  for (const r of [it, rs, en, vs]) if (r.error) throw r.error;
+  for (const r of [it, rs, en, vs, im]) if (r.error) throw r.error;
   const itens = (it.data ?? []) as ItemLancar[];
 
   const prazos: Record<string, string> = {};
@@ -136,6 +147,7 @@ export async function carregarTrimestre(id: string, meses: string[] | null = nul
   return {
     t: { ...tri, textos: tri.textos ?? {} }, itens, linhas, quadros, resultados, entregas, prazos,
     versoes: (vs.data ?? []) as DadosTrimestre["versoes"],
+    importados: (im.data ?? []) as ParecerImportado[],
   };
 }
 

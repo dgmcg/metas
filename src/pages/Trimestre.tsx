@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { supabase, mensagemErro } from "../lib/supabase";
 import { useSessao } from "../lib/sessao";
 import { pode } from "../lib/areas";
@@ -38,6 +38,7 @@ export default function Trimestre() {
   const [rodada, setRodada] = useState(0);
   const [pendencias, setPendencias] = useState<string[] | null>(null);
   const [nomes, setNomes] = useState<Record<string, string>>({});
+  const aviso = (useLocation().state as { msg?: string } | null)?.msg;
 
   const recarregar = useCallback(async () => {
     if (!id) return;
@@ -87,6 +88,19 @@ export default function Trimestre() {
       {d.t.status === "em_retificacao" && (
         <Aviso tipo="alerta" titulo="Em retificação">
           Motivo: {d.t.justificativa_retificacao}. Corrija o que for preciso e valide de novo: o parecer sai com o quadro “Onde se lê / Leia-se”.
+        </Aviso>
+      )}
+      {aviso && <Aviso tipo="ok">{aviso}</Aviso>}
+      {(d.importados?.length ?? 0) > 0 && (
+        <Aviso tipo="info" titulo="Lançamentos importados de parecer em PDF">
+          {d.importados!.map((p, i) => (
+            <span key={p.id}>
+              {i > 0 && "; "}
+              {p.link_sei ? <a href={p.link_sei} target="_blank" rel="noreferrer">{p.arquivo_nome}</a> : p.arquivo_nome}
+              {p.numero_parecer && ` (Parecer ${p.numero_parecer})`} em {dataHora(p.importado_em)}
+            </span>
+          ))}
+          . Para validar, use o número do parecer original.
         </Aviso>
       )}
       {d.linhas.length === 0 && (
