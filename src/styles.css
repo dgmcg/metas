@@ -342,3 +342,35 @@ mark { background: #ffe58a; color: inherit; border-radius: 2px; padding: 0 1px; 
 .texto-documento p, .texto-documento div { scroll-margin-top: 80px; }
 .marca-pagina { font-family: var(--f-mono); font-size: 11px; color: var(--muted); border-top: 1px dashed var(--line); margin: 14px 0 8px; padding-top: 4px; text-align: right; }
 .linha-atual { background: var(--accent-soft); border-radius: 4px; }
+
+/* ---------- Fase 4 · fiscalização CTAI ---------- */
+.pilha { display: grid; gap: 14px; }
+.celula-tri { display: inline-grid; gap: 2px; justify-items: center; text-decoration: none; color: inherit; }
+.grade-entregas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+.entrega { display: grid; gap: 4px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; align-content: start; }
+.lancamento { display: grid; gap: 14px; }
+table.grade-lanc { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+.grade-lanc th, .grade-lanc td { border-bottom: 1px solid var(--line); padding: 8px; vertical-align: top; text-align: left; }
+.grade-lanc thead th { font-family: var(--f-mono); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.grade-lanc tbody th { font-weight: 600; min-width: 180px; max-width: 280px; }
+.grade-lanc td { min-width: 170px; }
+.grade-lanc td > input, .grade-lanc td > select { width: 100%; }
+.grade-lanc td.sujo { background: var(--warn-bg); }
+.grade-lanc td.fora { color: var(--muted); font-size: 12px; }
+.grade-lanc td > * + * { margin-top: 4px; }
+.par-num { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.par-num input { min-width: 0; width: 100%; }
+.resultado-celula { font-family: var(--f-mono); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.resumo-celula { display: grid; gap: 3px; }
+.det-celula summary { font-size: 12px; color: var(--accent); cursor: pointer; }
+.det-corpo { display: grid; gap: 6px; padding-top: 6px; }
+.det-corpo textarea, .det-corpo select, .det-corpo input { width: 100%; }
+label.mini { display: grid; gap: 2px; font-size: 12px; color: var(--ink2); }
+.barra-salvar { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; box-shadow: 0 -4px 14px rgba(0,0,0,.06); }
+.lista-pendencias { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
+.grade-igq { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; }
+.cartao-igq { display: grid; gap: 2px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.igq-numero { font-family: var(--f-disp); font-size: 30px; line-height: 1.1; }
+.parecer-layout { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1000px) { .parecer-layout { grid-template-columns: minmax(0, 1fr); } }
+.previa-parecer { width: 100%; height: 75vh; border: 1px solid var(--line); border-radius: 8px; background: #fff; }

@@ -3,7 +3,7 @@ export type Nivel = "consulta" | "edicao";
 export type Acessos = Partial<Record<Area, Nivel>>;
 
 /** Última fase já entregue. Áreas de fases seguintes aparecem como "em construção". */
-export const FASE_ATUAL = 3;
+export const FASE_ATUAL = 4;
 
 export const AREAS: { id: Area; nome: string; descricao: string; fase: number }[] = [
   { id: "modelagem", nome: "Modelagem", descricao: "Catálogo de indicadores, fichas técnicas e anexos.", fase: 2 },
@@ -18,6 +18,7 @@ export const AREAS: { id: Area; nome: string; descricao: string; fase: number }[
 export const ROTA_AREA: Partial<Record<Area, string>> = {
   modelagem: "/modelagem",
   acervo: "/acervo",
+  fiscalizacao: "/fiscalizacao",
   admin: "/admin/usuarios",
 };
 

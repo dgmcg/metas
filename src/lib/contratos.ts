@@ -45,6 +45,8 @@ export interface ItemQuadro {
   faixas_repasse: Faixa[];
   desconto_percentual: number | null;
   observacao: string | null;
+  valorado: boolean;
+  urgencia_emergencia: boolean;
 }
 
 /** Item com o que a tela precisa saber do indicador e da ficha escolhida. */
@@ -119,6 +121,8 @@ export async function carregarItens(quadroIds: string[]): Promise<Record<string,
       faixas_repasse: normalizarFaixas(l.faixas_repasse),
       desconto_percentual: l.desconto_percentual === null ? null : Number(l.desconto_percentual),
       observacao: l.observacao,
+      valorado: l.valorado ?? true,
+      urgencia_emergencia: l.urgencia_emergencia ?? false,
       codigo: l.indicador.codigo, nome_curto: l.indicador.nome_curto, categoria: l.indicador.categoria, grupo_id: l.indicador.grupo_id,
       ficha_versao: l.ficha.versao, ficha_status: l.ficha.status, comps: porVersao[l.ficha_versao_id] ?? [],
     });
@@ -135,7 +139,7 @@ export function pontosIgq(itens: ItemDetalhado[]): number {
 }
 
 export function percentualProducao(itens: ItemDetalhado[]): number {
-  return itens.filter((i) => i.categoria === "quantitativo").reduce((s, i) => s + maximoFaixas(i.faixas_repasse), 0);
+  return itens.filter((i) => i.categoria === "quantitativo" && i.valorado).reduce((s, i) => s + maximoFaixas(i.faixas_repasse), 0);
 }
 
 function conferirFaixas(rot: string, fs: Faixa[], bloqueios: string[], avisos: string[]) {
@@ -155,6 +159,7 @@ export function conferirQuadro(q: Pick<Quadro, "regime" | "tabela_igq">, itens: 
   if (itens.length === 0) bloqueios.push("O quadro não tem indicadores.");
   for (const i of itens) {
     if (i.ficha_status !== "aprovada") bloqueios.push(`${i.nome_curto}: a ficha usada (versão ${i.ficha_versao}) não está aprovada.`);
+    if (i.categoria === "quantitativo" && !i.valorado) continue;
     if (i.categoria === "quantitativo") {
       if (!(i.meta_mensal && i.meta_mensal > 0)) bloqueios.push(`${i.nome_curto}: informe a meta mensal (volume contratado).`);
       if (i.faixas_repasse.length === 0) bloqueios.push(`${i.nome_curto}: informe as faixas de repasse da produção.`);
@@ -171,7 +176,7 @@ export function conferirQuadro(q: Pick<Quadro, "regime" | "tabela_igq">, itens: 
     const maxIgq = maximoFaixas(q.tabela_igq);
     if (q.tabela_igq.length && maxIgq !== 10) avisos.push(`A tabela do IGQ paga no máximo ${maxIgq}% do valor global; o padrão é 10%.`);
   }
-  const prod = itens.filter((i) => i.categoria === "quantitativo");
+  const prod = itens.filter((i) => i.categoria === "quantitativo" && i.valorado);
   const pct = percentualProducao(itens);
   if (prod.length > 0 && pct !== 20) bloqueios.push(`As metas de produção somam ${pct}% do valor global. A parte de produção é 20%.`);
   if (prod.length === 0) avisos.push("O quadro ainda não tem metas de produção (os 20% quantitativos).");

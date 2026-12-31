@@ -47,7 +47,7 @@ function AnexoDoQuadro({ id }: { id: string }) {
         versao: versoes.find((v) => v.id === i.ficha_versao_id)!,
         comps: i.comps,
       }));
-      const prod = lista.filter((i) => i.categoria === "quantitativo").map((i) => ({ nome: i.nome_curto, meta_mensal: i.meta_mensal, faixas: i.faixas_repasse }));
+      const prod = lista.filter((i) => i.categoria === "quantitativo" && i.valorado).map((i) => ({ nome: i.nome_curto, meta_mensal: i.meta_mensal, faixas: i.faixas_repasse }));
       const descontos = q.regime === "por_indicador" ? Object.fromEntries(lista.map((i) => [i.indicador_id, i.desconto_percentual])) : undefined;
       const sub = `Contrato de Gestão nº ${c?.numero ?? ""} · ${c?.unidade?.nome ?? ""} · quadro versão ${q.versao} (${STATUS_QUADRO[q.status].rotulo.toLowerCase()})`;
       setBase({ itens, grupos: (g.data ?? []) as Grupo[], extras: { tabelaIgq: q.regime === "igq" ? q.tabela_igq : undefined, producao: prod, descontos }, sub });

@@ -47,7 +47,8 @@ export default function Layout({ children }: { children: ReactNode }) {
         <NavLink to="/modelagem" onClick={fechar}>Catálogo de indicadores</NavLink>
         <NavLink to="/acervo" onClick={fechar}>Acervo contratual</NavLink>
 
-        {futuras.length > 0 && <div className="lateral-grupo">Áreas</div>}
+        {(futuras.length > 0 || pode(acessos, "fiscalizacao")) && <div className="lateral-grupo">Áreas</div>}
+        {pode(acessos, "fiscalizacao") && <NavLink to="/fiscalizacao" onClick={fechar}>Fiscalização CTAI</NavLink>}
         {futuras.map((a) =>
           pode(acessos, a.id) ? (
             <span key={a.id} className="lateral-futura" title={`Chega na Fase ${a.fase}`}>

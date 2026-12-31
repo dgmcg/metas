@@ -224,8 +224,10 @@ function TabelaItens({ itens, grupos, regime }: { itens: ItemDetalhado[]; grupos
               {prod.map((i) => (
                 <tr key={i.indicador_id}>
                   <td><Link to={`/modelagem/${i.indicador_id}`}>{i.nome_curto}</Link></td>
-                  <td className="mono">{numeroBr(i.meta_mensal)}</td>
+                  <td className="mono">{i.valorado ? numeroBr(i.meta_mensal) : "Envio da informação"}</td>
                   <td>
+                    {!i.valorado && <span className="nota">Sem valoração financeira</span>}
+                    {i.urgencia_emergencia && <Selo tipo="info">Urgência e emergência</Selo>}
                     <ul className="regra">
                       {[...i.faixas_repasse].sort((a, b) => (b.pontos ?? 0) - (a.pontos ?? 0)).map((f, k) => (
                         <li key={k}>{textoFaixa(f)}% do volume: {numeroBr(f.pontos)}%</li>
@@ -291,6 +293,7 @@ function EditorQuadro({
           return {
             indicador_id: id, ficha_versao_id: v.id, ordem: xs.length + k + 1, meta_mensal: null,
             faixas_repasse: ind.categoria === "quantitativo" ? FAIXAS_PRODUCAO_PADRAO(0) : [], desconto_percentual: null, observacao: null,
+            valorado: true, urgencia_emergencia: false,
             codigo: ind.codigo, nome_curto: ind.nome_curto, categoria: ind.categoria, grupo_id: ind.grupo_id,
             ficha_versao: v.versao, ficha_status: v.status, comps: cat.comps[v.id] ?? [],
           } as ItemDetalhado;
@@ -315,8 +318,10 @@ function EditorQuadro({
       for (const [k, i] of itens.entries()) {
         const linha = {
           quadro_id: quadro.id, indicador_id: i.indicador_id, ficha_versao_id: i.ficha_versao_id, ordem: k + 1,
-          meta_mensal: i.categoria === "quantitativo" ? i.meta_mensal : null,
-          faixas_repasse: i.categoria === "quantitativo" ? i.faixas_repasse : [],
+          meta_mensal: i.categoria === "quantitativo" && i.valorado ? i.meta_mensal : null,
+          faixas_repasse: i.categoria === "quantitativo" && i.valorado ? i.faixas_repasse : [],
+          valorado: i.categoria === "quantitativo" ? i.valorado : true,
+          urgencia_emergencia: i.categoria === "quantitativo" && i.urgencia_emergencia,
           desconto_percentual: i.categoria !== "quantitativo" && regime === "por_indicador" ? i.desconto_percentual : null,
           observacao: i.observacao,
         };
@@ -414,6 +419,19 @@ function EditorQuadro({
               <SeletorVersao item={i} versoes={cat.versoes} onChange={(v) => trocarVersao(i.indicador_id, v)} />
               <button className="botao-link" onClick={() => mudar(() => setItens((xs) => xs.filter((x) => x.indicador_id !== i.indicador_id)))}>Tirar</button>
             </div>
+            <div className="lista-checks">
+              <label className="check">
+                <input type="checkbox" checked={!i.valorado} onChange={(e) => setItem(i.indicador_id, { valorado: !e.target.checked })} />
+                Acompanhamento, sem valoração financeira (só envio da informação)
+              </label>
+              {i.valorado && (
+                <label className="check">
+                  <input type="checkbox" checked={i.urgencia_emergencia} onChange={(e) => setItem(i.indicador_id, { urgencia_emergencia: e.target.checked })} />
+                  Urgência e emergência (sem compensação nem excedente)
+                </label>
+              )}
+            </div>
+            {i.valorado && (<>
             <Campo rotulo="Meta mensal (volume contratado)" id={`qd-meta-${i.indicador_id}`}>
               <Numero id={`qd-meta-${i.indicador_id}`} rotulo={`Meta mensal de ${i.nome_curto}`} valor={i.meta_mensal} onChange={(n) => setItem(i.indicador_id, { meta_mensal: n })} />
             </Campo>
@@ -425,6 +443,7 @@ function EditorQuadro({
               onChange={(f) => setItem(i.indicador_id, { faixas_repasse: f })}
             />
             <p className="nota">Fatia desta linha: {numeroBr(maximoFaixas(i.faixas_repasse))}% do valor global.</p>
+            </>)}
           </div>
         ))}
       </fieldset>
