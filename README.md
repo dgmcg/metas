@@ -2,7 +2,7 @@
 
 Sistema da DGMCG/SES-PE para indicadores e metas dos contratos de gestão com OSS: fichas técnicas, acervo contratual, fiscalização da CTAI, parecer trimestral, monitoramento e descontos.
 
-**Situação:** Fase 4 (fiscalização CTAI: lançamento mensal, conferência, parecer trimestral, validação, retificação e importação de pareceres antigos em PDF), sobre a Fase 3 (acervo contratual e quadro de indicadores de cada contrato), a Fase 2 (catálogo de indicadores e fichas técnicas) e a Fase 1 (login, usuários com matriz de acesso, cadastros base, calendário de prazos e auditoria).
+**Situação:** Fase 5 (monitoramento: semáforo, IGQ mensal, ranking por tipo de serviço e alertas por regras objetivas, só com dado validado), sobre a Fase 4 (fiscalização CTAI: lançamento mensal, conferência, parecer trimestral, validação, retificação e importação de pareceres antigos em PDF), a Fase 3 (acervo contratual e quadro de indicadores de cada contrato), a Fase 2 (catálogo de indicadores e fichas técnicas) e a Fase 1 (login, usuários com matriz de acesso, cadastros base, calendário de prazos e auditoria).
 
 ## Como está montado
 
@@ -20,7 +20,7 @@ Sistema da DGMCG/SES-PE para indicadores e metas dos contratos de gestão com OS
 - Quem protege os dados é o banco: todas as tabelas têm RLS e negam tudo por padrão.
 - A chave secreta (`service_role` / `sb_secret_...`) fica só nas variáveis da função no Supabase. A publicação **falha de propósito** se alguém tentar usá-la no site.
 - Toda inclusão, alteração e exclusão fica registrada na tabela `auditoria`, que ninguém pode editar.
-- Testes de segurança: `003_teste_seguranca.sql` (16 verificações), `005_teste_catalogo.sql` (20), `008_teste_acervo.sql` (16), `010_teste_fiscalizacao.sql` (16) e `012_teste_importacao.sql` (10). Nenhum grava nada.
+- Testes de segurança: `003_teste_seguranca.sql` (16 verificações), `005_teste_catalogo.sql` (20), `008_teste_acervo.sql` (16), `010_teste_fiscalizacao.sql` (16), `012_teste_importacao.sql` (10) e `014_teste_monitoramento.sql` (6). Nenhum grava nada.
 - Trimestre validado fica travado no banco. Correção só por retificação, que guarda a versão anterior e gera o quadro “Onde se lê / Leia-se”. Pontos e resultados são calculados pelo banco, não pela tela.
 - Quadro de indicadores do contrato só vira contratual ligado a um documento do acervo, com fichas aprovadas e IGQ somando 100. Depois disso fica congelado; mudança vira nova versão, e o sistema guarda qual quadro valia em cada data.
 - Ficha técnica só muda em rascunho. Versão aprovada fica congelada; mudança vira nova versão.
@@ -50,6 +50,8 @@ Em *Settings › Secrets and variables › Actions › Variables*:
 10. `010_teste_fiscalizacao.sql`: confere cálculos, travas, permissões e retificação (pode rodar quantas vezes quiser).
 11. `011_importacao_pareceres.sql`: registro dos pareceres antigos importados em PDF (texto com busca e impressão digital do arquivo).
 12. `012_teste_importacao.sql`: confere permissões, travas, busca e auditoria da importação (pode rodar quantas vezes quiser).
+13. `013_monitoramento.sql`: leitura dos resultados validados (última validação de cada trimestre) para o painel.
+14. `014_teste_monitoramento.sql`: confere que o painel só enxerga dado validado e respeita as permissões (pode rodar quantas vezes quiser).
 
 `000_limpar_fase1.sql` apaga o que o 001 criou (sem apagar logins), para rodar o 001 de novo do zero. Só no projeto de teste.
 
@@ -58,6 +60,6 @@ Em *Settings › Secrets and variables › Actions › Variables*:
 1. Fundação · concluída
 2. Catálogo de indicadores e fichas técnicas · concluída
 3. Acervo e aplicação ao contrato · concluída
-4. Fiscalização mensal, parecer, validação e importação de pareceres antigos em PDF · **atual**
-5. Monitoramento
+4. Fiscalização mensal, parecer, validação e importação de pareceres antigos em PDF · concluída
+5. Monitoramento · **atual**
 6. Descontos
