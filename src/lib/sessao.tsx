@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import type { Acessos } from "./areas";
+import type { Funcao } from "./fichas";
 
 export interface Perfil {
   id: string;
@@ -11,6 +12,8 @@ export interface Perfil {
   ativo: boolean;
   deve_trocar_senha: boolean;
   acessos: Acessos;
+  /** Funções de aprovação de fichas técnicas (Fase 2). */
+  funcoes?: Funcao[];
 }
 
 interface Contexto {

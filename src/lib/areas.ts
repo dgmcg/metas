@@ -2,6 +2,9 @@ export type Area = "modelagem" | "acervo" | "fiscalizacao" | "monitoramento" | "
 export type Nivel = "consulta" | "edicao";
 export type Acessos = Partial<Record<Area, Nivel>>;
 
+/** Última fase já entregue. Áreas de fases seguintes aparecem como "em construção". */
+export const FASE_ATUAL = 2;
+
 export const AREAS: { id: Area; nome: string; descricao: string; fase: number }[] = [
   { id: "modelagem", nome: "Modelagem", descricao: "Catálogo de indicadores, fichas técnicas e anexos.", fase: 2 },
   { id: "acervo", nome: "Acervo contratual", descricao: "Contratos, termos aditivos e demais instrumentos.", fase: 3 },
@@ -10,6 +13,12 @@ export const AREAS: { id: Area; nome: string; descricao: string; fase: number }[
   { id: "descontos", nome: "Descontos", descricao: "Apuração dos apontamentos de desconto.", fase: 6 },
   { id: "admin", nome: "Administração", descricao: "Usuários, acessos, calendário e auditoria.", fase: 1 },
 ];
+
+/** Onde cada área abre, para as fases já entregues. */
+export const ROTA_AREA: Partial<Record<Area, string>> = {
+  modelagem: "/modelagem",
+  admin: "/admin/usuarios",
+};
 
 export function nomeArea(a: string): string {
   return AREAS.find((x) => x.id === a)?.nome ?? a;

@@ -11,6 +11,9 @@ import Usuarios from "./pages/Usuarios";
 import Cadastros from "./pages/Cadastros";
 import Calendario from "./pages/Calendario";
 import Auditoria from "./pages/Auditoria";
+import Catalogo from "./pages/Catalogo";
+import Indicador from "./pages/Indicador";
+import Anexos from "./pages/Anexos";
 import { Aviso, Carregando } from "./components/ui";
 
 function Protegida({ children, area, nivel }: { children: ReactNode; area?: Area; nivel?: Nivel }) {
@@ -39,6 +42,9 @@ function Rotas() {
       <Route path="/" element={<Protegida><Inicio /></Protegida>} />
       <Route path="/cadastros" element={<Protegida><Cadastros /></Protegida>} />
       <Route path="/calendario" element={<Protegida><Calendario /></Protegida>} />
+      <Route path="/modelagem" element={<Protegida><Catalogo /></Protegida>} />
+      <Route path="/modelagem/anexos" element={<Protegida><Anexos /></Protegida>} />
+      <Route path="/modelagem/:id" element={<Protegida><Indicador /></Protegida>} />
       <Route path="/admin/usuarios" element={<Protegida area="admin"><Usuarios /></Protegida>} />
       <Route path="/admin/auditoria" element={<Protegida area="admin"><Auditoria /></Protegida>} />
       <Route path="*" element={<Navigate to="/" replace />} />

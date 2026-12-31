@@ -2,13 +2,14 @@ import { NavLink } from "react-router-dom";
 import { useState, type ReactNode } from "react";
 import { useSessao } from "../lib/sessao";
 import { ambiente } from "../lib/supabase";
-import { AREAS, pode } from "../lib/areas";
+import { AREAS, FASE_ATUAL, pode } from "../lib/areas";
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { perfil, sair } = useSessao();
   const [menuAberto, setMenuAberto] = useState(false);
   const acessos = perfil?.acessos ?? {};
   const fechar = () => setMenuAberto(false);
+  const futuras = AREAS.filter((a) => a.id !== "admin" && a.fase > FASE_ATUAL && pode(acessos, a.id));
 
   return (
     <div className="moldura">
@@ -43,9 +44,10 @@ export default function Layout({ children }: { children: ReactNode }) {
         <div className="lateral-grupo">Base</div>
         <NavLink to="/cadastros" onClick={fechar}>Cadastros</NavLink>
         <NavLink to="/calendario" onClick={fechar}>Calendário de prazos</NavLink>
+        <NavLink to="/modelagem" onClick={fechar}>Catálogo de indicadores</NavLink>
 
-        <div className="lateral-grupo">Áreas</div>
-        {AREAS.filter((a) => a.id !== "admin").map((a) =>
+        {futuras.length > 0 && <div className="lateral-grupo">Áreas</div>}
+        {futuras.map((a) =>
           pode(acessos, a.id) ? (
             <span key={a.id} className="lateral-futura" title={`Chega na Fase ${a.fase}`}>
               {a.nome} <em>Fase {a.fase}</em>

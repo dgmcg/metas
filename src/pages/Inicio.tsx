@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useSessao } from "../lib/sessao";
-import { AREAS, pode } from "../lib/areas";
+import { AREAS, FASE_ATUAL, ROTA_AREA, pode } from "../lib/areas";
 import { dataPorExtenso, nomeCompetencia } from "../lib/util";
 import { Cabecalho, Selo } from "../components/ui";
 
@@ -47,7 +47,7 @@ export default function Inicio() {
       <section className="grade-areas">
         {AREAS.map((a) => {
           const nivel = acessos[a.id];
-          const disponivel = a.fase === 1;
+          const disponivel = a.fase <= FASE_ATUAL;
           return (
             <article key={a.id} className={`cartao-area ${nivel ? "" : "sem-acesso"}`}>
               <div className="cartao-area-topo">
@@ -60,7 +60,7 @@ export default function Inicio() {
               </div>
               <p>{a.descricao}</p>
               {disponivel && pode(acessos, a.id) ? (
-                <Link to="/admin/usuarios">Abrir</Link>
+                <Link to={ROTA_AREA[a.id] ?? "/"}>Abrir</Link>
               ) : (
                 <span className="nota">{disponivel ? "" : `Em construção · Fase ${a.fase}`}</span>
               )}

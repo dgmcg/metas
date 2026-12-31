@@ -4,6 +4,7 @@ import { useSessao } from "../lib/sessao";
 import { AREAS, nomeArea, pode, type Acessos, type Area, type Nivel } from "../lib/areas";
 import { gerarSenhaTemporaria, problemaSenha } from "../lib/util";
 import { Aviso, Cabecalho, Campo, Carregando, Selo } from "../components/ui";
+import { FUNCOES, type Funcao } from "../lib/fichas";
 
 interface Usuario {
   id: string;
@@ -13,6 +14,7 @@ interface Usuario {
   ativo: boolean;
   deve_trocar_senha: boolean;
   acessos: Acessos;
+  funcoes: Funcao[];
 }
 
 async function chamarFuncao(corpo: Record<string, unknown>): Promise<{ usuario_id?: string }> {
@@ -134,19 +136,22 @@ export default function Usuarios() {
 
   const carregar = useCallback(async () => {
     setErro(null);
-    const [u, a] = await Promise.all([
+    const [u, a, f] = await Promise.all([
       supabase.from("usuarios").select("id, nome, email, matricula, ativo, deve_trocar_senha").order("nome"),
       supabase.from("acessos").select("usuario_id, area, nivel"),
+      supabase.from("funcoes_aprovacao").select("usuario_id, funcao"),
     ]);
-    if (u.error || a.error) {
-      setErro(mensagemErro(u.error ?? a.error));
+    if (u.error || a.error || f.error) {
+      setErro(mensagemErro(u.error ?? a.error ?? f.error));
       return;
     }
+    const funcoes: Record<string, Funcao[]> = {};
+    for (const r of f.data ?? []) (funcoes[r.usuario_id] ??= []).push(r.funcao as Funcao);
     const mapa: Record<string, Acessos> = {};
     for (const r of a.data ?? []) {
       (mapa[r.usuario_id] ??= {})[r.area as Area] = r.nivel as Nivel;
     }
-    setLista((u.data ?? []).map((x) => ({ ...x, acessos: mapa[x.id] ?? {} })));
+    setLista((u.data ?? []).map((x) => ({ ...x, acessos: mapa[x.id] ?? {}, funcoes: funcoes[x.id] ?? [] })));
   }, []);
 
   useEffect(() => {
@@ -206,6 +211,7 @@ export default function Usuarios() {
                     </span>
                     <span className="lista-sub">{u.email}</span>
                     <span className="lista-sub">{resumoAcessos(u.acessos)}</span>
+                    {u.funcoes.length > 0 && <span className="lista-sub">Aprova fichas: {u.funcoes.map((x) => FUNCOES[x]).join(" e ")}</span>}
                   </button>
                 </li>
               ))}
@@ -329,6 +335,7 @@ function EditarUsuario({
   const [nome, setNome] = useState(usuario.nome);
   const [matricula, setMatricula] = useState(usuario.matricula ?? "");
   const [acessos, setAcessos] = useState<Acessos>(usuario.acessos);
+  const [funcoes, setFuncoes] = useState<Funcao[]>(usuario.funcoes);
   const [erro, setErro] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -337,7 +344,8 @@ function EditarUsuario({
   const mudou =
     nome !== usuario.nome ||
     matricula !== (usuario.matricula ?? "") ||
-    JSON.stringify(acessos) !== JSON.stringify(usuario.acessos);
+    JSON.stringify(acessos) !== JSON.stringify(usuario.acessos) ||
+    [...funcoes].sort().join() !== [...usuario.funcoes].sort().join();
 
   async function executar(fn: () => Promise<void>, sucesso: string) {
     setErro(null);
@@ -373,6 +381,16 @@ function EditarUsuario({
       }
       if (remover.length) {
         const r = await supabase.from("acessos").delete().eq("usuario_id", usuario.id).in("area", remover);
+        if (r.error) throw r.error;
+      }
+      const tirar = usuario.funcoes.filter((x) => !funcoes.includes(x));
+      const dar = funcoes.filter((x) => !usuario.funcoes.includes(x));
+      if (tirar.length) {
+        const r = await supabase.from("funcoes_aprovacao").delete().eq("usuario_id", usuario.id).in("funcao", tirar);
+        if (r.error) throw r.error;
+      }
+      if (dar.length) {
+        const r = await supabase.from("funcoes_aprovacao").insert(dar.map((x) => ({ usuario_id: usuario.id, funcao: x })));
         if (r.error) throw r.error;
       }
     }, "Alterações salvas.");
@@ -415,6 +433,22 @@ function EditarUsuario({
 
       <h3>Acessos</h3>
       <MatrizAcesso valor={acessos} onChange={setAcessos} desabilitado={!podeEditar} prefixo={`ed-${usuario.id}`} />
+
+      <h3>Aprovação de fichas técnicas</h3>
+      <p className="nota">Toda ficha precisa da aprovação das duas funções, por pessoas diferentes.</p>
+      <div className="lista-checks">
+        {(Object.keys(FUNCOES) as Funcao[]).map((f) => (
+          <label key={f} className="check">
+            <input
+              type="checkbox"
+              disabled={!podeEditar}
+              checked={funcoes.includes(f)}
+              onChange={(e) => setFuncoes((xs) => (e.target.checked ? [...xs, f] : xs.filter((x) => x !== f)))}
+            />
+            {FUNCOES[f]}
+          </label>
+        ))}
+      </div>
 
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       {ok && <Aviso tipo="ok">{ok}</Aviso>}
